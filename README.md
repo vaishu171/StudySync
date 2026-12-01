@@ -34,32 +34,6 @@ AI Integration
 •	Ollama
 •	Google Gemini API
 
-
-📂 Project Structure
-
-StudySync/
-│
-├── frontend/
-│   ├── html/
-│   ├── css/
-│   ├── js/
-│   └── assets/
-│
-├── server/
-│   ├── config/
-│   ├── controllers/
-│   ├── routes/
-│   ├── services/
-│   └── server.js
-│
-├── database/
-│
-├── README.md
-└── .gitignore
-
-Note: Adjust the folder structure above to match your actual project.
-
-
 ⚙️ Installation and Setup
 
 1. Clone the Repository
