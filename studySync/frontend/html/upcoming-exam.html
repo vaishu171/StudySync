@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Upcoming Exams</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --grad-a:#4f46e5; /* indigo-600 */
+      --grad-b:#9333ea; /* purple-600 */
+    }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans";
+      background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+      color: #fff;
+    }
+    .card {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.18);
+      backdrop-filter: blur(10px);
+    }
+    .calendar-day {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: .6rem;
+      transition: background .2s ease;
+      user-select: none;
+    }
+    .calendar-day:hover { background: rgba(255,255,255,.16); }
+    .muted { opacity: .4 }
+    .exam-day {
+      background: #ef4444 !important; /* red-500 */
+      color: #fff;
+      font-weight: 700;
+    }
+    .today {
+      outline: 2px solid rgba(255,255,255,.7);
+      outline-offset: 2px;
+      border-radius: .6rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-10">
+
+  <div class="max-w-5xl mx-auto px-4">
+    <h1 class="text-4xl md:text-5xl font-extrabold mb-8">📅 Upcoming Exams</h1>
+
+    <div class="grid md:grid-cols-[360px,1fr] gap-6">
+      <!-- Input Panel -->
+      <div class="card rounded-2xl p-6">
+        <h2 class="text-2xl font-semibold mb-4">Add Exam</h2>
+
+        <label class="block text-sm mb-1">Exam Name</label>
+        <input id="examName" type="text" placeholder="e.g., Math Midterm"
+               class="w-full mb-4 px-4 py-2 rounded-lg text-black focus:outline-none">
+
+        <label class="block text-sm mb-1">Exam Date</label>
+        <input id="examDate" type="date"
+               class="w-full mb-4 px-4 py-2 rounded-lg text-black focus:outline-none">
+
+        <button id="addBtn"
+                class="w-full bg-green-500 hover:bg-green-600 py-2 rounded-lg font-semibold transition">
+          Add Exam
+        </button>
+
+        <div class="mt-6">
+          <h3 class="font-semibold mb-2">Saved Exams</h3>
+          <ul id="examList" class="space-y-2 text-sm"></ul>
+        </div>
+      </div>
+
+      <!-- Calendar Panel -->
+      <div class="card rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <button id="prevBtn" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">← Prev</button>
+          <h2 id="calTitle" class="text-2xl font-bold"></h2>
+          <button id="nextBtn" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">Next →</button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-2 text-center font-semibold mb-2">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div>
+          <div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+
+        <div id="calGrid" class="grid grid-cols-7 gap-2"></div>
+      </div>
+    </div>
+  </div><br>
+  <br>
+  <div class="text-center pb-8">
+    <a href="dashboard.html" class="bg-green-500 hover:bg-green-600 px-6 py-3 rounded-xl font-semibold transition">⬅ Back to Dashboard</a>
+  </div>
+
+
+  <script>
+    // ====== State ======
+    const calTitle = document.getElementById('calTitle');
+    const calGrid  = document.getElementById('calGrid');
+    const prevBtn  = document.getElementById('prevBtn');
+    const nextBtn  = document.getElementById('nextBtn');
+    const addBtn   = document.getElementById('addBtn');
+    const examNameInput = document.getElementById('examName');
+    const examDateInput = document.getElementById('examDate');
+    const examList = document.getElementById('examList');
+
+    let view = new Date();                  // current month in view
+    view.setDate(1);
+
+    // Load saved exams (object: { "YYYY-MM-DD": "Name" })
+    let exams = JSON.parse(localStorage.getItem('exams') || '{}');
+
+    // ====== Helpers ======
+    const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+    function saveExams() {
+      localStorage.setItem('exams', JSON.stringify(exams));
+      renderExamList();
+    }
+
+    function renderExamList() {
+      examList.innerHTML = '';
+      const keys = Object.keys(exams).sort();
+      if (keys.length === 0) {
+        examList.innerHTML = '<li class="opacity-70">No exams added yet.</li>';
+        return;
+      }
+      keys.forEach(date => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between bg-white/10 rounded-lg px-3 py-2';
+        li.innerHTML = `<span>${date}: <strong>${exams[date]}</strong></span>
+                        <button data-date="${date}" class="remove px-2 py-1 bg-red-500/80 hover:bg-red-500 rounded text-xs">Remove</button>`;
+        examList.appendChild(li);
+      });
+      // remove handlers
+      examList.querySelectorAll('.remove').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const d = e.currentTarget.getAttribute('data-date');
+          delete exams[d];
+          saveExams();
+          renderCalendar();
+        });
+      });
+    }
+
+    // ====== Calendar ======
+    function renderCalendar() {
+      calGrid.innerHTML = '';
+
+      const month = view.getMonth();
+      const year  = view.getFullYear();
+
+      calTitle.textContent = view.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+      const firstDayIdx = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      // days from previous month to fill the first row
+      const prevMonthDays = new Date(year, month, 0).getDate();
+      for (let i = 0; i < firstDayIdx; i++) {
+        const d = document.createElement('div');
+        d.className = 'calendar-day muted';
+        d.textContent = prevMonthDays - firstDayIdx + i + 1;
+        calGrid.appendChild(d);
+      }
+
+      // current month days
+      const todayStr = ymd(new Date());
+      for (let day = 1; day <= daysInMonth; day++) {
+        const cell = document.createElement('div');
+        cell.className = 'calendar-day';
+        cell.textContent = day;
+
+        const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+
+        if (exams[dateStr]) {
+          cell.classList.add('exam-day');
+          cell.title = exams[dateStr];
+        }
+        if (dateStr === todayStr) cell.classList.add('today');
+
+        calGrid.appendChild(cell);
+      }
+
+      // next month leading days to complete grid
+      const totalCells = firstDayIdx + daysInMonth;
+      const trailing = (7 - (totalCells % 7)) % 7;
+      for (let i = 1; i <= trailing; i++) {
+        const d = document.createElement('div');
+        d.className = 'calendar-day muted';
+        d.textContent = i;
+        calGrid.appendChild(d);
+      }
+    }
+
+    // ====== Actions ======
+    addBtn.addEventListener('click', () => {
+      const name = examNameInput.value.trim();
+      const date = examDateInput.value;
+
+      if (!name || !date) {
+        alert('Please enter both an exam name and a date.');
+        return;
+      }
+
+      exams[date] = name;
+      saveExams();
+
+      // Jump calendar to that month so user sees the highlight
+      const [yy, mm] = date.split('-').map(n => parseInt(n, 10));
+      view = new Date(yy, mm - 1, 1);
+      renderCalendar();
+
+      examNameInput.value = '';
+      examDateInput.value = '';
+    });
+
+    prevBtn.addEventListener('click', () => {
+      view = new Date(view.getFullYear(), view.getMonth() - 1, 1);
+      renderCalendar();
+    });
+
+    nextBtn.addEventListener('click', () => {
+      view = new Date(view.getFullYear(), view.getMonth() + 1, 1);
+      renderCalendar();
+    });
+
+    // ====== Init ======
+    renderExamList();
+    renderCalendar();
+  </script>
+</body>
+</html>

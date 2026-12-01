@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pomodoro Timer - StudySync</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            background: {
+              purple: "#4C1D95",
+              blue: "#1E3A8A",
+              indigo: "#312E81"
+            },
+            panel: {
+              task: "#FFFFFF1A",
+              motivationalStart: "#6D28D9",
+              motivationalEnd: "#4338CA"
+            },
+            text: {
+              default: "#FFFFFF",
+              muted: "#D1D5DB"
+            },
+            accent: {
+              add: "#3B82F6",
+              addHover: "#2563EB",
+              back: "#22C55E",
+              backHover: "#16A34A",
+              edit: "#EAB308",
+              editHover: "#CA8A04",
+              delete: "#EF4444",
+              deleteHover: "#DC2626",
+              checkbox: "#22C55E"
+            }
+          },
+          backgroundImage: {
+            'main-gradient': 'linear-gradient(to bottom right, #4C1D95, #1E3A8A, #312E81)',
+            'motivational-gradient': 'linear-gradient(135deg, #6D28D9, #4338CA)'
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    * { font-family: 'Inter', sans-serif; }
+    .progress-ring { transform: rotate(-90deg); transition: stroke-dasharray 0.3s ease; }
+    .timer-glow { box-shadow: 0 0 30px rgba(239, 68, 68, 0.3); transition: box-shadow 0.3s ease; }
+    .break-glow { box-shadow: 0 0 30px rgba(34, 197, 94, 0.3); }
+    .long-break-glow { box-shadow: 0 0 30px rgba(59, 130, 246, 0.3); }
+    .custom-glow { box-shadow: 0 0 30px rgba(250, 204, 21, 0.4); }
+    .session-card { background: linear-gradient(135deg, #6D28D9, #4338CA); transition: all 0.3s ease; }
+    .session-card:hover { transform: translateY(-5px); }
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+    .floating { animation: floating 3s ease-in-out infinite; }
+    @keyframes floating { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+    .btn-primary { background: linear-gradient(135deg, #3B82F6, #2563EB); transition: all 0.3s ease; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4); }
+    .settings-panel { backdrop-filter: blur(10px); background: rgba(255, 255, 255, 0.1); }
+  </style>
+</head>
+<body class="min-h-screen bg-main-gradient text-text-default">
+  <!-- Header -->
+  <header class="text-center py-8">
+    <div class="floating"><div class="text-6xl mb-4">⏱</div></div>
+    <h1 class="text-4xl md:text-6xl font-bold mb-2">Pomodoro Focus</h1>
+    <p class="text-lg text-text-muted">Boost your productivity with focused work sessions</p>
+  </header>
+
+  <!-- Main Timer Section -->
+  <main class="max-w-6xl mx-auto px-4 pb-8">
+    <div class="grid lg:grid-cols-3 gap-8">
+      <!-- Timer Display -->
+      <div class="lg:col-span-2">
+        <div class="bg-panel-task backdrop-blur-lg rounded-3xl p-8 md:p-12 text-center timer-glow" id="timerContainer">
+          <!-- Session Type -->
+          <div class="mb-8">
+            <span class="inline-block px-6 py-2 bg-accent-delete text-text-default rounded-full text-sm font-semibold" id="sessionType">
+              <i class="fas fa-brain mr-2"></i>Focus Session
+            </span>
+          </div>
+
+          <!-- Circular Progress -->
+          <div class="relative mb-8">
+            <svg class="w-64 h-64 md:w-80 md:h-80 mx-auto" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/>
+              <circle cx="60" cy="60" r="54" fill="none" stroke="#EF4444" stroke-width="4" 
+                      class="progress-ring" id="progressCircle"
+                      stroke-dasharray="339.29" stroke-dashoffset="0"/>
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center">
+              <div>
+                <div class="text-5xl md:text-7xl font-bold mb-2" id="timeDisplay">25:00</div>
+                <div class="text-text-muted text-sm" id="statusText">Ready to focus</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Control Buttons -->
+          <div class="flex justify-center space-x-4 mb-6">
+            <button class="btn-primary text-text-default px-8 py-4 rounded-full font-semibold flex items-center space-x-2 shadow-lg" id="startPauseBtn">
+              <i class="fas fa-play" id="playPauseIcon"></i><span id="startPauseText">Start</span>
+            </button>
+            <button class="bg-gray-600 hover:bg-gray-700 text-text-default px-8 py-4 rounded-full font-semibold flex items-center space-x-2 shadow-lg transition-all" id="resetBtn">
+              <i class="fas fa-redo"></i><span>Reset</span>
+            </button>
+          </div>
+
+          <!-- Session Controls -->
+          <div class="flex justify-center space-x-2">
+            <button class="px-4 py-2 bg-accent-delete hover:bg-accent-deleteHover text-text-default rounded-lg transition-all" id="workBtn"><i class="fas fa-brain mr-1"></i> Work</button>
+            <button class="px-4 py-2 bg-accent-back hover:bg-accent-backHover text-text-default rounded-lg transition-all" id="shortBreakBtn"><i class="fas fa-coffee mr-1"></i> Short Break</button>
+            <button class="px-4 py-2 bg-accent-add hover:bg-accent-addHover text-text-default rounded-lg transition-all" id="longBreakBtn"><i class="fas fa-bed mr-1"></i> Long Break</button>
+            <button class="px-4 py-2 bg-accent-edit hover:bg-accent-editHover text-text-default rounded-lg transition-all" id="customBtn"><i class="fas fa-clock mr-1"></i> Custom</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="space-y-6">
+        <!-- Stats -->
+        <div class="session-card rounded-3xl p-6 text-text-default">
+          <h3 class="text-xl font-semibold mb-4 flex items-center"><i class="fas fa-chart-line mr-2"></i>Today's Progress</h3>
+          <div class="space-y-4">
+            <div class="flex justify-between"><span class="text-text-muted">Completed Sessions:</span><span class="text-2xl font-bold" id="completedSessions">0</span></div>
+            <div class="flex justify-between"><span class="text-text-muted">Focus Time:</span><span class="text-lg font-semibold" id="totalFocusTime">0h 0m</span></div>
+            <div class="flex justify-between"><span class="text-text-muted">Current Streak:</span><span class="text-lg font-semibold" id="currentStreak">0</span></div>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="settings-panel rounded-3xl p-6 text-text-default border border-white/20">
+          <h3 class="text-xl font-semibold mb-4 flex items-center"><i class="fas fa-cog mr-2"></i>Settings</h3>
+          <div class="space-y-4">
+            <div><label class="block text-sm text-text-muted mb-2">Work Duration (minutes)</label>
+              <input type="number" id="workDuration" value="25" min="1" max="60" class="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-text-default">
+            </div>
+            <div><label class="block text-sm text-text-muted mb-2">Short Break (minutes)</label>
+              <input type="number" id="shortBreakDuration" value="5" min="1" max="30" class="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-text-default">
+            </div>
+            <div><label class="block text-sm text-text-muted mb-2">Long Break (minutes)</label>
+              <input type="number" id="longBreakDuration" value="15" min="1" max="60" class="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-text-default">
+            </div>
+            <div><label class="block text-sm text-text-muted mb-2">Custom Duration (minutes)</label>
+              <input type="number" id="customDuration" value="10" min="1" max="180" class="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-text-default">
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-text-muted">Sound Notifications</span>
+              <button class="bg-green-500 relative inline-flex h-6 w-11 items-center rounded-full transition-colors" id="soundToggle">
+                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-6"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+<div class="text-center pb-8">
+    <a href="dashboard.html" class="bg-green-500 hover:bg-green-600 px-6 py-3 rounded-xl font-semibold transition">⬅ Back to Dashboard</a>
+  </div>
+
+  <!-- Footer -->
+  <footer class="text-center py-8 text-text-muted"><p>Stay productive, stay focused.</p></footer>
+
+  <!-- JS -->
+  <script>
+    class PomodoroTimer {
+      constructor() {
+        this.currentTime = 25 * 60;
+        this.isRunning = false;
+        this.currentSession = 'work';
+        this.timer = null;
+        this.completedSessions = 0;
+        this.totalFocusTime = 0;
+        this.currentStreak = 0;
+        this.soundEnabled = true;
+        this.durations = { work: 25*60, shortBreak: 5*60, longBreak: 15*60, custom: 10*60 };
+        this.initializeElements();
+        this.bindEvents();
+        this.updateDisplay();
+        this.loadStats();
+      }
+
+      initializeElements() {
+        this.timeDisplay = document.getElementById('timeDisplay');
+        this.statusText = document.getElementById('statusText');
+        this.startPauseBtn = document.getElementById('startPauseBtn');
+        this.resetBtn = document.getElementById('resetBtn');
+        this.playPauseIcon = document.getElementById('playPauseIcon');
+        this.startPauseText = document.getElementById('startPauseText');
+        this.progressCircle = document.getElementById('progressCircle');
+        this.sessionType = document.getElementById('sessionType');
+        this.timerContainer = document.getElementById('timerContainer');
+        this.completedSessionsEl = document.getElementById('completedSessions');
+        this.totalFocusTimeEl = document.getElementById('totalFocusTime');
+        this.currentStreakEl = document.getElementById('currentStreak');
+        this.soundToggle = document.getElementById('soundToggle');
+      }
+
+      bindEvents() {
+        this.startPauseBtn.addEventListener('click', () => this.toggleTimer());
+        this.resetBtn.addEventListener('click', () => this.resetTimer());
+        document.getElementById('workBtn').addEventListener('click', () => this.switchSession('work'));
+        document.getElementById('shortBreakBtn').addEventListener('click', () => this.switchSession('shortBreak'));
+        document.getElementById('longBreakBtn').addEventListener('click', () => this.switchSession('longBreak'));
+        document.getElementById('customBtn').addEventListener('click', () => this.switchSession('custom'));
+
+        document.getElementById('workDuration').addEventListener('change', e => { this.durations.work = parseInt(e.target.value)*60; if(this.currentSession==='work') this.resetTimer(); });
+        document.getElementById('shortBreakDuration').addEventListener('change', e => { this.durations.shortBreak = parseInt(e.target.value)*60; if(this.currentSession==='shortBreak') this.resetTimer(); });
+        document.getElementById('longBreakDuration').addEventListener('change', e => { this.durations.longBreak = parseInt(e.target.value)*60; if(this.currentSession==='longBreak') this.resetTimer(); });
+        document.getElementById('customDuration').addEventListener('change', e => { this.durations.custom = parseInt(e.target.value)*60; if(this.currentSession==='custom') this.resetTimer(); });
+
+        this.soundToggle.addEventListener('click', () => this.toggleSound());
+      }
+
+      toggleTimer() { this.isRunning ? this.pauseTimer() : this.startTimer(); }
+      startTimer() {
+        this.isRunning = true;
+        this.statusText.textContent = this.currentSession==='work' ? 'Stay focused!' : 'Take a break!';
+        this.startPauseText.textContent = 'Pause'; this.playPauseIcon.className='fas fa-pause'; this.startPauseBtn.classList.add('pulse');
+        this.timer=setInterval(()=>{ this.currentTime--; this.updateDisplay(); if(this.currentTime<=0) this.completeSession(); },1000);
+      }
+      pauseTimer() { this.isRunning=false; this.statusText.textContent='Paused'; this.startPauseText.textContent='Resume'; this.playPauseIcon.className='fas fa-play'; this.startPauseBtn.classList.remove('pulse'); clearInterval(this.timer);}
+      resetTimer() { this.isRunning=false; this.currentTime=this.durations[this.currentSession]; this.statusText.textContent='Ready to focus'; this.startPauseText.textContent='Start'; this.playPauseIcon.className='fas fa-play'; this.startPauseBtn.classList.remove('pulse'); clearInterval(this.timer); this.updateDisplay(); }
+      switchSession(sessionType) { this.currentSession=sessionType; this.resetTimer(); this.updateSessionDisplay(); }
+
+      updateSessionDisplay() {
+        const sessionInfo = {
+          work:{text:'Focus Session',icon:'fas fa-brain',color:'bg-accent-delete',stroke:'#EF4444',glow:'timer-glow'},
+          shortBreak:{text:'Short Break',icon:'fas fa-coffee',color:'bg-accent-back',stroke:'#22C55E',glow:'break-glow'},
+          longBreak:{text:'Long Break',icon:'fas fa-bed',color:'bg-accent-add',stroke:'#3B82F6',glow:'long-break-glow'},
+          custom:{text:'Custom Session',icon:'fas fa-clock',color:'bg-accent-edit',stroke:'#EAB308',glow:'custom-glow'}
+        };
+        const info=sessionInfo[this.currentSession];
+        this.sessionType.innerHTML = `<i class="${info.icon} mr-2"></i>${info.text}`;
+        this.sessionType.className = `inline-block px-6 py-2 ${info.color} text-text-default rounded-full text-sm font-semibold`;
+        this.progressCircle.setAttribute('stroke',info.stroke);
+        this.timerContainer.className = `bg-panel-task backdrop-blur-lg rounded-3xl p-8 md:p-12 text-center ${info.glow}`;
+      }
+
+      completeSession() {
+        this.isRunning=false; clearInterval(this.timer);
+        if(this.currentSession==='work'){ this.completedSessions++; this.totalFocusTime+=this.durations.work; this.currentStreak++; this.saveStats(); }
+        if(this.soundEnabled){ this.playNotificationSound(); }
+        this.statusText.textContent='Session completed!'; this.startPauseText.textContent='Start'; this.playPauseIcon.className='fas fa-play'; this.startPauseBtn.classList.remove('pulse');
+        if(this.currentSession==='work'){ const next=this.completedSessions%4===0?'longBreak':'shortBreak'; setTimeout(()=>this.switchSession(next),1000);} 
+        else if(this.currentSession==='custom'){ setTimeout(()=>this.switchSession('work'),1000);} 
+        else{ setTimeout(()=>this.switchSession('work'),1000);}
+        this.updateStatsDisplay();
+      }
+
+      updateDisplay() {
+        const m=Math.floor(this.currentTime/60),s=this.currentTime%60;
+        this.timeDisplay.textContent=`${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        const total=this.durations[this.currentSession],progress=(total-this.currentTime)/total,circ=2*Math.PI*54,offset=circ*(1-progress);
+        this.progressCircle.style.strokeDashoffset=offset;
+        document.title=`${this.timeDisplay.textContent} - Pomodoro Focus`;
+      }
+
+      playNotificationSound() {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.connect(g); g.connect(ctx.destination);
+        osc.type="sine"; osc.frequency.setValueAtTime(880,ctx.currentTime);
+        g.gain.setValueAtTime(0.1,ctx.currentTime);
+        osc.start(); osc.stop(ctx.currentTime+0.3);
+      }
+
+      toggleSound() { this.soundEnabled=!this.soundEnabled; const knob=this.soundToggle.querySelector('span'); this.soundEnabled?(this.soundToggle.classList.add('bg-green-500'),this.soundToggle.classList.remove('bg-gray-500'),knob.style.transform='translateX(1.5rem)'):(this.soundToggle.classList.add('bg-gray-500'),this.soundToggle.classList.remove('bg-green-500'),knob.style.transform='translateX(0)'); }
+
+      saveStats() { localStorage.setItem('pomodoroStats',JSON.stringify({completedSessions:this.completedSessions,totalFocusTime:this.totalFocusTime,currentStreak:this.currentStreak})); }
+      loadStats() { const s=JSON.parse(localStorage.getItem('pomodoroStats')); if(s){ this.completedSessions=s.completedSessions||0; this.totalFocusTime=s.totalFocusTime||0; this.currentStreak=s.currentStreak||0; this.updateStatsDisplay(); } }
+      updateStatsDisplay() { this.completedSessionsEl.textContent=this.completedSessions; const h=Math.floor(this.totalFocusTime/3600),m=Math.floor((this.totalFocusTime%3600)/60); this.totalFocusTimeEl.textContent=`${h}h ${m}m`; this.currentStreakEl.textContent=this.currentStreak; }
+    }
+
+    const pomodoro=new PomodoroTimer();
+  </script>
+</body>
+</html>

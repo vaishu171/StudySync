@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudySync — AI Chat Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/global.css" />
+
+  <style>
+    :root {
+      --chat-bg: rgba(255,255,255,0.9);
+      --chat-border: rgba(148,163,184,0.28);
+      --bubble-ai: #f6f9ff;
+      --bubble-user: #e7f1ff;
+      --muted: #64748b;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(135deg, #f7fbff 0%, #f2f7ff 50%, #fcf5ff 100%);
+      color: #1f2937;
+    }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .page {
+      max-width: 1000px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 14px 22px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .title h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.2px;
+    }
+
+    .title p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-secondary {
+      background: #eef4ff;
+      border: 1px solid #d7e6ff;
+      color: #1e3a8a;
+      padding: 10px 14px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(59,130,246,.12);
+    }
+
+    .btn-secondary:hover {
+      background: #dcecff;
+    }
+
+    .chat-shell {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--chat-bg);
+      border: 1px solid var(--chat-border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-default);
+      color: #1f2937;
+      overflow: hidden;
+      min-height: calc(100vh - 190px);
+    }
+
+    .messages {
+      flex: 1;
+      padding: 16px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bubble-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .bubble-row.user {
+      justify-content: flex-end;
+    }
+
+    .bubble {
+      max-width: min(720px, 92%);
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.25);
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .bubble.ai {
+      background: var(--bubble-ai);
+      border-top-left-radius: 8px;
+    }
+
+    .bubble.user {
+      background: var(--bubble-user);
+      border-top-right-radius: 8px;
+      border-color: rgba(96,165,250,0.35);
+    }
+
+    .meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .composer {
+      padding: 12px;
+      border-top: 1px solid rgba(148,163,184,0.22);
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      background: rgba(241,245,249,0.75);
+    }
+
+    .composer textarea {
+      flex: 1;
+      resize: none;
+      min-height: 44px;
+      max-height: 160px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid #d1def5;
+      background: #ffffff;
+      color: #1f2937;
+      outline: none;
+      line-height: 1.4;
+      font-size: 14px;
+    }
+
+    .composer textarea::placeholder {
+      color: #94a3b8;
+    }
+
+    .send-btn {
+      background: linear-gradient(135deg, #6366f1, #60a5fa);
+      color: white;
+      padding: 12px 16px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(79,70,229,.2);
+      min-width: 96px;
+    }
+
+    .send-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .hint {
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .chat-shell {
+        min-height: calc(100vh - 210px);
+      }
+      .send-btn {
+        min-width: 82px;
+        padding: 12px 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="navbar">
+    <div class="brand">
+      <img src="../images/logo.jpg" alt="Logo">
+      StudySync
+    </div>
+    <div class="nav-right">
+      <a href="./dashboard.html">🏠 Dashboard</a>
+      <a href="#" id="logout-link">🚪 Logout</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="header-row">
+      <div class="title">
+        <h2>AI Chat Assistant</h2>
+        <p>Ask questions, summarize notes, and get study help. Chat history stays in this session.</p>
+      </div>
+      <div class="actions">
+        <button class="btn-secondary" id="clear-chat">Clear chat</button>
+      </div>
+    </div>
+
+    <section class="chat-shell" aria-label="Chat window">
+      <div class="messages" id="messages"></div>
+      <div class="hint">
+        <span><b>Tip:</b> Press Enter to send, Shift+Enter for new line.</span>
+        <span id="status"></span>
+      </div>
+      <form class="composer" id="composer">
+        <textarea id="message-input" placeholder="Type your message..." rows="1"></textarea>
+        <button class="send-btn" id="send-btn" type="submit">Send</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="../configs/config.js"></script>
+  <script>
+    const STORAGE_KEY = "studysync_chat_history_v1";
+
+    const messagesEl = document.getElementById("messages");
+    const composerEl = document.getElementById("composer");
+    const inputEl = document.getElementById("message-input");
+    const sendBtn = document.getElementById("send-btn");
+    const statusEl = document.getElementById("status");
+
+    function getSessionUser() {
+      const raw = localStorage.getItem("session");
+      if (!raw) return null;
+      try { return JSON.parse(raw).user || null; } catch { return null; }
+    }
+
+    function loadHistory() {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(history) {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function scrollToBottom() {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function renderMessage({ role, content, ts }) {
+      const row = document.createElement("div");
+      row.className = "bubble-row " + (role === "user" ? "user" : "ai");
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble " + (role === "user" ? "user" : "ai");
+      bubble.textContent = content;
+
+      const wrapper = document.createElement("div");
+      wrapper.style.display = "flex";
+      wrapper.style.flexDirection = "column";
+      wrapper.style.maxWidth = "92%";
+      wrapper.appendChild(bubble);
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = formatTime(ts);
+      wrapper.appendChild(meta);
+
+      row.appendChild(wrapper);
+      messagesEl.appendChild(row);
+    }
+
+    function renderHistory(history) {
+      messagesEl.innerHTML = "";
+      history.forEach(renderMessage);
+      scrollToBottom();
+    }
+
+    function setBusy(isBusy) {
+      sendBtn.disabled = isBusy;
+      inputEl.disabled = isBusy;
+      statusEl.textContent = isBusy ? "Thinking..." : "";
+    }
+
+    async function sendToBackend({ message, history }) {
+      const res = await fetch(`${API_BASE_URL}/api/chat/message`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, history })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) {
+        const details = data.details ? (typeof data.details === "string" ? data.details : JSON.stringify(data.details)) : "Unknown error";
+        throw new Error(details);
+      }
+      return data.reply || "";
+    }
+
+    function historyForBackend(history) {
+      // Keep payload small: only role/content, last 12 turns.
+      return history
+        .slice(-12)
+        .map((m) => ({ role: m.role, content: m.content }));
+    }
+
+    async function handleSend() {
+      const message = String(inputEl.value || "").trim();
+      if (!message) return;
+
+      const history = loadHistory();
+      const userMsg = { role: "user", content: message, ts: Date.now() };
+      const nextHistory = [...history, userMsg];
+      saveHistory(nextHistory);
+      renderMessage(userMsg);
+      scrollToBottom();
+
+      inputEl.value = "";
+      inputEl.style.height = "auto";
+
+      setBusy(true);
+      try {
+        const replyText = await sendToBackend({
+          message,
+          history: historyForBackend(nextHistory),
+        });
+
+        const aiMsg = { role: "assistant", content: replyText || "(No response)", ts: Date.now() };
+        const finalHistory = [...loadHistory(), aiMsg];
+        saveHistory(finalHistory);
+        renderMessage(aiMsg);
+        scrollToBottom();
+      } catch (err) {
+        const aiMsg = { role: "assistant", content: "Sorry — I couldn't respond. " + err.message, ts: Date.now() };
+        const finalHistory = [...loadHistory(), aiMsg];
+        saveHistory(finalHistory);
+        renderMessage(aiMsg);
+        scrollToBottom();
+      } finally {
+        setBusy(false);
+        inputEl.focus();
+      }
+    }
+
+    // Autosize textarea
+    inputEl.addEventListener("input", () => {
+      inputEl.style.height = "auto";
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + "px";
+    });
+
+    // Enter-to-send
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        composerEl.requestSubmit();
+      }
+    });
+
+    composerEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (sendBtn.disabled) return;
+      await handleSend();
+    });
+
+    document.getElementById("clear-chat").addEventListener("click", () => {
+      sessionStorage.removeItem(STORAGE_KEY);
+      renderHistory([]);
+      inputEl.focus();
+    });
+
+    document.getElementById("logout-link").addEventListener("click", () => {
+      localStorage.removeItem("session");
+      window.location.href = "./login.html";
+    });
+
+    // Require login (same pattern as other pages)
+    (function init() {
+      const user = getSessionUser();
+      if (!user) {
+        window.location.href = "./login.html";
+        return;
+      }
+
+      const history = loadHistory();
+      if (!history.length) {
+        const hello = {
+          role: "assistant",
+          content: `Hi ${user.fullname || "there"} — what would you like to study today?`,
+          ts: Date.now(),
+        };
+        saveHistory([hello]);
+        renderHistory([hello]);
+      } else {
+        renderHistory(history);
+      }
+      inputEl.focus();
+    })();
+  </script>
+</body>
+</html>

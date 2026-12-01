@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account - StudySync</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Background blobs -->
+  <ul class="animated-bg">
+    <li></li><li></li><li></li><li></li>
+  </ul>
+
+  <div class="container">
+    <!-- Left pane -->
+    <div class="left-pane">
+      <img src="../images/logo.jpg" alt="Logo" class="logo" />
+      <h1 class="left-title">Join <span>StudySync</span></h1>
+      <p class="left-text">Create your free account and start your learning journey with us today.</p>
+      <img src="" alt="" class="" />
+    </div>
+
+    <!-- Right pane -->
+    <div class="right-pane">
+      <div class="login-box">
+        <h2>Create an Account</h2>
+<form id="registerForm">
+  <div class="input-group">
+    <span class="icon">👤</span>
+    <input type="text" id="name" name="fullname" required />
+    <label for="name">Full Name</label>
+  </div>
+
+  <div class="input-group">
+    <span class="icon">📧</span>
+    <input type="email" id="email" name="email" required />
+    <label for="email">Email</label>
+  </div>
+
+  <div class="input-group">
+    <span class="icon">🔑</span>
+    <input type="password" id="reg-password" name="password" required />
+    <label for="reg-password">Password</label>
+    <span class="toggle-password" onclick="togglePassword()">👁</span>
+  </div>
+
+  <button type="submit" class="btn">Register</button>
+</form>
+<p class="signup-text">Already have an account? <a href="./login.html">Login here</a></p>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+  function togglePassword() {
+    const pwd = document.getElementById("reg-password");
+    const toggle = document.querySelector(".toggle-password");
+    pwd.type = pwd.type === "password" ? "text" : "password";
+    toggle.textContent = pwd.type === "text" ? "🙈" : "👁";
+  }
+
+  // Handle form submission
+  document.getElementById("registerForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const fullname = document.getElementById("name").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("reg-password").value.trim();
+
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullname, email, password })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        alert("✅ " + data.msg);
+        window.location.href = "/frontend/html/login.html"; // redirect after success
+      } else {
+        alert("❌ " + (data.msg || data.errors?.[0]?.msg || "Registration failed"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("❌ Server error, try again later");
+    }
+  });
+</script>
+
+</body>
+</html>

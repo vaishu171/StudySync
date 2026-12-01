@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudySync Quiz</title>
+<style>
+/* Reset and Layout */
+body { 
+    font-family: 'Inter', sans-serif; 
+    background: linear-gradient(135deg, #f8fbff 0%, #f3f7ff 45%, #fdf6ff 100%);
+    color: #1f2937;
+    margin:0; 
+    padding:0; 
+    display:flex; 
+    height: 100vh;
+}
+
+/* Sidebar Styling and Independent Scrolling */
+.sidebar { 
+    width: 250px; 
+    background: rgba(255,255,255,0.82);
+    padding: 1rem; 
+    box-shadow: 2px 0 14px rgba(59, 130, 246, 0.12);
+    border-right: 1px solid rgba(148, 163, 184, 0.25);
+    overflow-y: auto;
+    flex-shrink: 0;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+}
+.sidebar h3 { 
+    font-size: 1.4rem; 
+    margin-top: 0; 
+    margin-bottom: 1rem; 
+    color: #4f46e5;
+    border-bottom: 2px solid rgba(99,102,241,0.16);
+    padding-bottom: 0.5rem; 
+}
+.category-list { 
+    list-style: none; 
+    padding: 0; 
+    margin: 0; 
+}
+.category-list li button { 
+    display: block; 
+    width: 100%; 
+    padding: 0.75rem; 
+    margin-bottom: 0.5rem; 
+    background: #eef4ff;
+    border: 1px solid #d7e6ff;
+    border-radius: 0.5rem; 
+    color: #1e293b;
+    text-align: left; 
+    cursor: pointer; 
+    transition: background 0.2s; 
+    word-break: break-word;
+}
+.category-list li button:hover { 
+    background: #dcecff;
+}
+.category-list li button.active { 
+    background: linear-gradient(135deg, #6366f1, #60a5fa);
+    color: #ffffff;
+    border-color: transparent;
+}
+#dashboard-btn-sidebar {
+    background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    border: none;
+    border-radius: 0.5rem;
+    color: #ffffff;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+#dashboard-btn-sidebar:hover {
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+}
+
+/* Main Content Styling and Independent Scrolling Fix */
+.main-content { 
+    flex-grow: 1; 
+    padding: 2rem;
+    display: flex; 
+    justify-content: center; 
+    align-items: flex-start;
+    overflow-y: auto;
+    height: 100vh;
+}
+.quiz-container { 
+    max-width:600px; 
+    width: 100%; 
+    background: rgba(255,255,255,0.9);
+    padding:2rem; 
+    border-radius:1rem; 
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 14px 34px rgba(30, 64, 175, 0.12);
+    text-align:center; 
+    display: flex;
+    flex-direction: column;
+    min-height: 400px;
+}
+/* Header for Title and Timer */
+.quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 1.5rem;
+}
+.quiz-header h2 { 
+    margin: 0; 
+    font-size: 1.8rem;
+    text-align: left;
+}
+/* Timer styling */
+#timer-display { 
+    font-weight:bold; 
+    font-size:1.1rem; 
+    align-self:center; 
+    background: #eef2ff;
+    color: #3730a3;
+    padding: 0.4rem 0.8rem;
+    border-radius: 0.5rem;
+}
+
+#quiz-content { 
+    flex-grow: 1; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: flex-start; 
+    text-align: left;
+    width: 100%;
+}
+#quiz-content h3 { font-size:1.2rem; margin-bottom:1rem; width: 100%; text-align: left;} 
+#quiz-content p { width: 100%; text-align: center; } 
+/* NEW: General instruction box styling */
+.initial-instructions {
+    margin-top: 1rem;
+    padding: 1.5rem;
+    background: #f5f8ff;
+    border: 1px solid #dbe8ff;
+    border-radius: 0.5rem;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+}
+.initial-instructions h4 {
+    margin-top: 0;
+    font-size: 1.4rem;
+    text-align: center;
+    color: #4338ca;
+}
+.initial-instructions ul {
+    list-style: disc;
+    padding-left: 20px;
+}
+.initial-instructions.selection-summary p {
+    text-align: left; /* Override p centering for summary text */
+    margin: 0.5rem 0;
+}
+
+
+/* Options and Feedback Styling */
+.option-btn { 
+    display:block; 
+    width:100%; 
+    text-align:left; 
+    margin:0.5rem 0; 
+    padding:0.8rem; 
+    border-radius:0.5rem; 
+    border: 2px solid #d5e4ff;
+    background: #f7faff;
+    color: #1f2937;
+    font-size:1rem; 
+    cursor:pointer; 
+    transition:0.2s; 
+}
+.option-btn:hover { background: #e8f1ff; }
+.option-btn.selected { border-color: #22c55e; background: #eafbf0; }
+.option-correct { border-color:#22c55e; background: #eafbf0; }
+.option-wrong { border-color:#ef4444; background: #feecec; }
+
+/* Control Buttons Styling */
+.nav-controls { 
+    display:flex; 
+    justify-content:space-between; 
+    margin-top:1.5rem; 
+    width: 100%;
+}
+.submit-control {
+    width: 100%;
+    margin-top: 1rem;
+    display: none; 
+}
+.submit-control button {
+    width: 100%; 
+}
+.nav-controls button, .submit-control button, .result-controls-fixed button { 
+    padding:0.8rem 1.5rem; 
+    border-radius:0.5rem; 
+    border:none; 
+    font-weight:bold; 
+    cursor:pointer; 
+    color:#ffffff;
+    transition:0.3s; 
+}
+
+/* Specific Button Colors */
+#prev-btn { background:#FBBF24; } #prev-btn:hover { background:#F59E0B; }
+#next-btn { background:#3B82F6; } #next-btn:hover { background:#2563EB; }
+#submit-btn { background:#22C55E; } #submit-btn:hover { background:#16A34A; }
+#restart-btn-result { background:#EF4444; } 
+#restart-btn-result:hover { background:#DC2626; }
+#tasks-btn { background:#3B82F6; } #tasks-btn:hover { background:#2563EB; }
+
+#start-quiz-btn { 
+    background:#22C55E; 
+    padding:0.8rem 2rem; 
+    border:none; 
+    border-radius:0.5rem; 
+    font-size:1.2rem; 
+    font-weight:bold; 
+    cursor:pointer; 
+    color:white; 
+    margin-top: auto;
+    margin-bottom: 0.5rem;
+    display:none; 
+    /* NEW: Make it full length */
+    width: 100%;
+    max-width: none;
+}
+#start-quiz-btn:hover { background:#16A34A; }
+button:disabled { opacity:0.5; cursor:not-allowed; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <button id="dashboard-btn-sidebar">Go to Dashboard</button>
+    <h3>Quiz Categories</h3>
+    <ul id="category-list" class="category-list">
+        <li>Loading categories...</li>
+    </ul>
+</div>
+
+<div class="main-content">
+    <div class="quiz-container">
+        <div class="quiz-header">
+            <h2>📚 StudySync Quiz</h2>
+            <span id="timer-display">Ready</span>
+        </div>
+
+        <div id="quiz-content">
+            </div>
+        <button id="start-quiz-btn">Start Quiz</button>
+        
+        <div class="nav-controls" id="nav-controls" style="display:none;">
+            <button id="prev-btn">Previous</button>
+            <button id="next-btn">Next</button>
+        </div>
+        <div class="submit-control" id="submit-control">
+            <button id="submit-btn">Submit Quiz</button>
+        </div>
+        
+        <div id="result-controls-container" style="width: 100%;">
+            <div class="result-controls-fixed" style="display:none; margin-top:1.5rem; justify-content: center; gap: 1rem;">
+                <button id="restart-btn-result">Restart Quiz</button>
+                <button id="tasks-btn">Go to Tasks</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../configs/config.js"></script>
+<script>
+const session = JSON.parse(localStorage.getItem('session'));
+if(!session) window.location.href="./login.html";
+const userId = session.user.id;
+
+let questions = [], currentIndex=0, answers=[], timerInterval, totalQuizTimeSeconds = 0;
+const TIME_PER_QUESTION = 60; // 1 minute per question
+let selectedUploadId = null; // State variable to track selected category
+
+// DOM Element references (same as before)
+const quizContainer = document.querySelector('.quiz-container');
+const quizContent=document.getElementById('quiz-content');
+const prevBtn=document.getElementById('prev-btn');
+const nextBtn=document.getElementById('next-btn');
+const submitBtn=document.getElementById('submit-btn');
+const timerDisplay=document.getElementById('timer-display'); 
+const navControls=document.getElementById('nav-controls');
+const submitControl=document.getElementById('submit-control');
+const resultControlsFixed = document.querySelector('.result-controls-fixed');
+const categoryListEl=document.getElementById('category-list');
+const startQuizBtn=document.getElementById('start-quiz-btn'); 
+const dashboardBtnSidebar=document.getElementById('dashboard-btn-sidebar');
+const restartBtnResult=document.getElementById('restart-btn-result');
+const tasksBtn=document.getElementById('tasks-btn');
+
+// Event Listeners (same as before)
+startQuizBtn.addEventListener('click', () => startQuiz(selectedUploadId));
+prevBtn.addEventListener('click', prevQuestion);
+nextBtn.addEventListener('click', nextQuestion);
+submitBtn.addEventListener('click', submitQuiz);
+restartBtnResult.addEventListener('click', restartQuiz);
+tasksBtn.addEventListener('click', ()=> window.location.href='./tasks.html');
+dashboardBtnSidebar.addEventListener('click', ()=> window.location.href='./dashboard.html');
+
+
+// ---------------------------------------------
+// TIMER FUNCTIONS
+// ---------------------------------------------
+function startTotalTimer(initialTime) {
+    totalQuizTimeSeconds = initialTime;
+    clearInterval(timerInterval);
+    updateTimerDisplay();
+
+    timerInterval = setInterval(() => {
+        totalQuizTimeSeconds--;
+        updateTimerDisplay();
+
+        if (totalQuizTimeSeconds <= 0) {
+            clearInterval(timerInterval);
+            forceSubmitQuiz();
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    if (totalQuizTimeSeconds > 0) {
+        const totalMins = Math.floor(totalQuizTimeSeconds / 60).toString().padStart(2, '0');
+        const totalSecs = (totalQuizTimeSeconds % 60).toString().padStart(2, '0');
+        timerDisplay.textContent = `Time Remaining: ${totalMins}:${totalSecs}`;
+    } else {
+         timerDisplay.textContent = `Time Over`;
+    }
+}
+
+function forceSubmitQuiz() {
+    alert("Time's up! The quiz will now be submitted.");
+    submitQuiz();
+}
+
+// ---------------------------------------------
+// UI & NAVIGATION FUNCTIONS
+// ---------------------------------------------
+
+/**
+ * Shows the initial instructional message when no category is loaded or selected.
+ */
+function showDefaultMessage() {
+    quizContent.innerHTML = `
+        <div class="initial-instructions">
+            <h4>👋 Welcome to StudySync Quiz!</h4>
+            <p style="text-align: left; margin-bottom: 1rem;">To start learning, please follow these steps:</p>
+            <ul>
+                <li><strong>Select a category</strong> from the list on the left sidebar. This represents a document you've uploaded.</li>
+                <li>Review the **quiz summary** that appears below.</li>
+                <li>Click the **Start Quiz** button to begin the timed test.</li>
+            </ul>
+        </div>
+    `;
+    startQuizBtn.style.display = 'none';
+    timerDisplay.textContent = 'Ready';
+}
+
+
+async function selectCategory(uploadId, buttonEl) {
+    selectedUploadId = uploadId;
+    
+    // Reset controls/timer
+    navControls.style.display = 'none';
+    submitControl.style.display = 'none';
+    resultControlsFixed.style.display = 'none';
+    clearInterval(timerInterval);
+    timerDisplay.textContent = 'Ready';
+
+    // Highlight selected button
+    Array.from(categoryListEl.querySelectorAll('button')).forEach(btn => btn.classList.remove('active'));
+    buttonEl.classList.add('active');
+
+    // Fetch questions immediately to get count/time
+    try {
+        const apiUrl = `${API_BASE_URL}/api/quiz/upload/${uploadId}/${userId}`;
+        const res = await fetch(apiUrl);
+        if(!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+        
+        const data = await res.json();
+
+        questions = data.map(q=>({
+            ...q,
+            options: Array.isArray(q.options)? q.options : (typeof q.options === 'string' ? q.options.split(',').map(o=>o.trim()) : [])
+        }));
+
+        if (!questions || questions.length === 0) {
+            quizContent.innerHTML = `<p style='text-align: center;'>No quiz questions available for this document.</p>`;
+            startQuizBtn.style.display = 'none';
+            return;
+        }
+
+        const questionCount = questions.length;
+        const totalMinutes = questionCount; 
+        const totalTimeDisplay = totalMinutes > 0 ? `${totalMinutes} minute${totalMinutes > 1 ? 's' : ''}` : 'Less than a minute';
+
+        // Show informative summary
+        quizContent.innerHTML = `
+            <div class="initial-instructions selection-summary">
+                <h4>Quiz Preparation for:</h4>
+                <p><strong>Document:</strong> ${buttonEl.title}</p>
+                <p><strong>Questions:</strong> ${questionCount} total</p>
+                <p><strong>Estimated Time:</strong> ${totalTimeDisplay} (1 minute per question)</p>
+                <hr style="border-color: rgba(255,255,255,0.3);">
+                <p style="font-weight: bold; text-align: center; margin-bottom: 0;">Click 'Start Quiz' when you are ready!</p>
+            </div>
+        `;
+        startQuizBtn.style.display = 'block';
+
+    } catch(err) {
+        console.error("Failed to load quiz metadata:", err);
+        quizContent.innerHTML = `<p style='text-align: center;'>Failed to load quiz data. Please try another category.</p>`;
+        startQuizBtn.style.display = 'none';
+    }
+}
+
+
+async function startQuiz(uploadId){
+    if (!uploadId || !questions || questions.length === 0) {
+        alert("Quiz questions not loaded. Please select a category and wait a moment.");
+        return;
+    }
+    
+    // Data is already in 'questions' from selectCategory
+
+    answers=questions.map(()=>({attempted:false, selected:null}));
+    currentIndex=0;
+    
+    // Calculate and start total timer
+    const initialQuizTime = questions.length * TIME_PER_QUESTION;
+    startTotalTimer(initialQuizTime); 
+
+    startQuizBtn.style.display = 'none';
+    navControls.style.display = 'flex';
+    submitControl.style.display = 'block'; 
+    resultControlsFixed.style.display='none';
+    
+    showQuestion();
+}
+
+function showQuestion(){
+    const q=questions[currentIndex];
+    quizContent.innerHTML = '';
+    
+    const questionHeader = document.createElement('h3');
+    questionHeader.textContent = `Q${currentIndex+1} of ${questions.length}: ${q.question_text}`;
+    questionHeader.style.textAlign = 'left';
+    questionHeader.style.width = '100%';
+    quizContent.appendChild(questionHeader);
+
+    q.options.forEach(opt=>{
+        const btn=document.createElement('button');
+        btn.className='option-btn';
+        btn.textContent=opt;
+        if(answers[currentIndex].selected===opt) btn.classList.add('selected');
+        btn.onclick=()=>{
+            answers[currentIndex].attempted=true;
+            answers[currentIndex].selected=opt;
+            Array.from(quizContent.querySelectorAll('.option-btn')).forEach(b=>b.classList.remove('selected'));
+            btn.classList.add('selected');
+        };
+        quizContent.appendChild(btn);
+    });
+
+    prevBtn.disabled=(currentIndex===0);
+    // Next button moves to the next question, or enables submission if on the last question
+    nextBtn.disabled=(currentIndex===questions.length-1); 
+    // submitBtn.disabled = (answers.filter(a => a.selected !== null).length !== questions.length); // Optional validation
+}
+
+function nextQuestion(){ 
+    if(currentIndex<questions.length-1){ 
+        currentIndex++; 
+        showQuestion(); 
+    } 
+}
+
+function prevQuestion(){ if(currentIndex>0){ currentIndex--; showQuestion(); } }
+
+function restartQuiz(){
+    const currentActiveButton = categoryListEl.querySelector('.active');
+    if (currentActiveButton && selectedUploadId) {
+        // Go back to the summary screen for the current category
+        selectCategory(selectedUploadId, currentActiveButton);
+    } else {
+        window.location.reload(); 
+    }
+}
+
+function submitQuiz(){
+    clearInterval(timerInterval);
+    navControls.style.display = 'none';
+    submitControl.style.display = 'none';
+
+    let score=0;
+    let attemptedCount = 0;
+    
+    questions.forEach((q,i)=>{ 
+        if(answers[i].selected !== null) {
+            attemptedCount++;
+            if(answers[i].selected===q.answer) score++; 
+        }
+    });
+
+    // 1. Display score
+    quizContent.innerHTML=`
+        <h3 style="text-align: center;">✅ Quiz Completed!</h3>
+        <div class="initial-instructions selection-summary" style="text-align: center;">
+             <p style="font-size: 1.5rem; font-weight: bold; margin: 0;">Score: ${score}/${questions.length}</p>
+             <p style="margin-top: 0.5rem; font-style: italic;">You attempted ${attemptedCount} out of ${questions.length} questions.</p>
+        </div>
+    `;
+    
+    // 2. Insert controls immediately after the score header
+    quizContent.appendChild(resultControlsFixed);
+    resultControlsFixed.style.display='flex';
+    resultControlsFixed.style.justifyContent = 'center'; 
+
+    // 3. Display results and correct answers (left-aligned)
+    questions.forEach((q,i)=>{
+        const div=document.createElement('div');
+        div.style.marginBottom='1rem';
+        div.style.textAlign = 'left'; 
+        div.style.width = '100%';
+        div.innerHTML=`<p style="font-weight: bold;">Q${i+1}: ${q.question_text}</p>`;
+        
+        q.options.forEach(opt=>{
+            const btn=document.createElement('button');
+            btn.className='option-btn';
+            btn.textContent=opt;
+            btn.disabled=true;
+            if(opt===q.answer) btn.classList.add('option-correct');
+            if(opt===answers[i].selected && opt!==q.answer) btn.classList.add('option-wrong');
+            // If the user didn't select an answer, indicate that as well (no style change, but good for review)
+            if (answers[i].selected === null && opt === q.answer) {
+                 btn.title = "Unanswered - This was the correct answer.";
+            } else if (answers[i].selected === null) {
+                btn.title = "Unanswered";
+            }
+            div.appendChild(btn);
+        });
+        quizContent.appendChild(div);
+    });
+}
+
+// ---------------------------------------------
+// INITIAL LOAD
+// ---------------------------------------------
+async function loadQuizCategories() {
+    try {
+        if (typeof API_BASE_URL === 'undefined') {
+            throw new Error("API_BASE_URL is not defined.");
+        }
+        
+        const res = await fetch(`${API_BASE_URL}/api/quiz/categories/${userId}`);
+        if(!res.ok) {
+            const errorData = await res.text();
+            throw new Error(`HTTP error! Status: ${res.status}. Response: ${errorData}`);
+        }
+        const categories = await res.json();
+        
+        categoryListEl.innerHTML = ''; 
+
+        if (!categories || categories.length === 0) {
+            categoryListEl.innerHTML = '<li>No Quizzes Available.</li>';
+            showDefaultMessage(); // Show default message if no categories exist
+            return;
+        }
+
+        categories.forEach(cat => {
+            const listItem = document.createElement('li');
+            const button = document.createElement('button');
+            
+            const displayFilename = cat.filename.length > 30 ? cat.filename.substring(0, 27) + '...' : cat.filename;
+            button.textContent = displayFilename;
+            button.title = cat.filename;
+            
+            // Note: selectCategory now also handles fetching and displaying the summary
+            button.onclick = () => selectCategory(cat.upload_id, button);
+            listItem.appendChild(button);
+            categoryListEl.appendChild(listItem);
+        });
+        
+        // Auto-select the first one if available, otherwise show default message
+        if (categories.length > 0) {
+            selectCategory(categories[0].upload_id, categoryListEl.querySelector('button'));
+        } else {
+            showDefaultMessage();
+        }
+
+    } catch (err) {
+        console.error("❌ Failed to load categories:", err);
+        categoryListEl.innerHTML = `<li>Error loading quizzes. ${err.message}</li>`;
+        showDefaultMessage(); // Show default message on error too
+    }
+}
+document.addEventListener('DOMContentLoaded', loadQuizCategories);
+</script>
+</body>
+</html>

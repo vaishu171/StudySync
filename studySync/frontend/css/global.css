@@ -1,0 +1,216 @@
+/* =======================
+   StudySync Global Styles
+   ======================= */
+
+/* ===== Root Variables (Colors, Fonts, Shadows, Radius) ===== */
+:root {
+  /* Core Colors */
+  --purple-dark: #4C1D95;
+  --blue-dark: #1E3A8A;
+  --indigo-dark: #312E81;
+
+  --white: #FFFFFF;
+  --white-muted: #D1D5DB;
+
+  --panel-bg: rgba(255, 255, 255, 0.10);
+  --panel-border: rgba(255, 255, 255, 0.2);
+
+  /* Accent Colors */
+  --accent-blue: #3B82F6;
+  --accent-blue-hover: #2563EB;
+  --accent-green: #22C55E;
+  --accent-green-hover: #16A34A;
+  --accent-yellow: #EAB308;
+  --accent-yellow-hover: #CA8A04;
+  --accent-red: #EF4444;
+  --accent-red-hover: #DC2626;
+
+  /* Typography */
+  --font-primary: 'Inter', sans-serif;
+
+  /* Shadows & Radius */
+  --shadow-default: 0 10px 25px rgba(0, 0, 0, 0.35);
+  --radius-default: 20px;
+}
+
+/* ===== Reset & Base ===== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-primary);
+  color: var(--white);
+  background: linear-gradient(135deg, var(--purple-dark), var(--blue-dark), var(--indigo-dark));
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* ===== Typography ===== */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  color: var(--white);
+}
+
+h1 { font-size: 2.5rem; }
+h2 { font-size: 2rem; }
+h3 { font-size: 1.5rem; }
+h4 { font-size: 1.25rem; }
+h5 { font-size: 1rem; }
+h6 { font-size: 0.875rem; }
+
+p, span, li, a, button {
+  font-weight: 400;
+  color: var(--white);
+  font-size: 1rem;
+}
+
+/* Links */
+a {
+  text-decoration: none;
+  color: inherit;
+  transition: color 0.2s;
+}
+a:hover { color: var(--accent-blue); }
+
+/* Buttons */
+button {
+  font-family: var(--font-primary);
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  border-radius: var(--radius-default);
+  transition: all 0.2s ease;
+}
+
+.btn-primary {
+  background: linear-gradient(90deg, var(--purple-dark), var(--blue-dark));
+  color: var(--white);
+  padding: 0.75rem 1.5rem;
+  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.8);
+}
+.btn-primary:hover {
+  background: linear-gradient(90deg, var(--blue-dark), var(--purple-dark));
+}
+
+/* Panels */
+.panel, .task-panel, .planner-panel {
+  background: var(--panel-bg);
+  border-radius: var(--radius-default);
+  box-shadow: var(--shadow-default);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(12px);
+  padding: 20px;
+}
+
+/* Navbar */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: var(--indigo-dark);
+  box-shadow: var(--shadow-default);
+}
+
+.navbar .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.navbar .brand img {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+}
+
+/* Sidebar */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: -250px;
+  width: 220px;
+  height: 100%;
+  background: var(--indigo-dark);
+  box-shadow: var(--shadow-default);
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  transition: left 0.3s;
+  z-index: 1001;
+}
+
+.sidebar a {
+  display: block;
+  padding: 12px 20px;
+  margin: 8px 0;
+  text-decoration: none;
+  color: var(--white);
+  font-weight: 600;
+  font-size: 1rem;
+  border-radius: 8px;
+  background: var(--panel-bg);
+  border: 1px solid rgba(255,255,255,0.15);
+  backdrop-filter: blur(10px);
+}
+.sidebar a:hover {
+  background: var(--accent-blue);
+}
+
+/* Overlay */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: none;
+  z-index: 1000;
+}
+
+/* Profile Icon */
+.profile-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--white);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.profile-icon:hover { transform: scale(1.1); }
+
+/* Chatbot Button */
+.chatbot-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  cursor: pointer;
+  box-shadow: var(--shadow-default);
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+}
+.chatbot-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 14px 30px rgba(0,0,0,0.4);
+}
+
+/* Utility Classes */
+.text-center { text-align: center; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-4 { margin-bottom: 1rem; }
+.mb-6 { margin-bottom: 1.5rem; }
+.mb-8 { margin-bottom: 2rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-4 { margin-top: 1rem; }
+.mt-6 { margin-top: 1.5rem; }
+.w-full { width: 100%; }
+.max-w-480 { max-width: 480px; margin: auto; }
